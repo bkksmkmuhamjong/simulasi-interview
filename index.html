@@ -75,6 +75,7 @@ ul{padding-left:20px;margin:6px 0}
     <div class="pane"><span class="lbl">Kamu</span><video id="cam" autoplay muted playsinline></video><div id="nocam" class="hide">Kamera tidak aktif. Kamu tetap bisa menjawab dengan suara atau mengetik.</div></div>
   </div>
   <div class="card">
+    <div class="mu" id="warn" style="color:var(--ac)"></div>
     <div class="mu" id="st"></div>
     <textarea id="ans" placeholder="Jawabanmu akan muncul di sini saat kamu berbicara. Bisa juga diketik atau diedit." disabled></textarea>
     <div class="row"><button id="send" disabled>Selesai menjawab</button><button class="sec" id="mic">🎤 Bicara</button><button class="sec" id="rep">🔁 Ulangi pertanyaan</button><button class="sec" id="mute">🔊 Suara AI: nyala</button></div>
@@ -89,7 +90,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const PROXY_URL="https://interview-ai.ramadhanii9702.workers.dev"; // <-- isi URL Cloudflare Worker kamu
 async function callAI(prompt){
   const r=await fetch(PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,code:cfg.code})});
-  if(!r.ok)throw new Error(String(r.status));
+  if(!r.ok){let d="";try{const j=await r.json();d=j.detail||j.error||""}catch(e){}throw new Error(r.status+(d?" "+String(d).slice(0,200):""))}
   return (await r.json()).text||"";
 }
 const sample=Object.assign(async p=>({text:await callAI(p)}),{json:async p=>{
@@ -181,12 +182,13 @@ $("mic").onclick=()=>{
 
 /* alur interview */
 async function turn(){
+  clearInterval(tick);$("warn").textContent="";
   stopListen();$("ans").value="";$("ans").disabled=true;$("send").disabled=true;$("st").textContent="AI sedang menyiapkan pertanyaan…";
   $("prog").textContent=`${S().nama} · Pertanyaan ${idx+1} dari ${cfg.n}`;
   const p=SYS+ctx()+`\nTahap: ${S().nama} (fokus: ${S().fokus}). Ini pertanyaan ke-${idx+1} dari ${cfg.n}.\nKonteks perusahaan: ${COMPANY}\n`+(S().q[idx]?`Pertanyaan inti yang HARUS ditanyakan (pertahankan maknanya; boleh disesuaikan sedikit agar nyambung dengan jawaban sebelumnya, dan menyesuaikan posisi pelamar bila pertanyaan bersifat teknis): "${S().q[idx]}"\n`:"Semua pertanyaan inti sudah ditanyakan. Buat satu pertanyaan lanjutan yang menggali jawaban sebelumnya, sesuai fokus tahap.\n")+(hist.length?`Percakapan sejauh ini:\n${transcript()}\n\n`:"")+`Balas HANYA JSON: {"reaksi":"...","pertanyaan":"..."}. `+(hist.length?"'reaksi' = tanggapan lisan singkat (1 kalimat) atas jawaban terakhir, seperti manusia yang sedang ngobrol: bahasa lisan sehari-hari yang tetap sopan (boleh 'oke', 'hmm', 'menarik'), sebut satu detail spesifik dari jawaban, variasikan pembuka, jangan pakai kalimat baku seperti 'Terima kasih atas jawaban Anda' dan jangan berlebihan memuji. ":"'reaksi' = sapaan hangat dan santai (1 kalimat), bilang kamu yang akan mewawancarainya hari ini, seperti orang sungguhan, bukan skrip. ")+"'pertanyaan' = satu pertanyaan, maksimal 3 kalimat, tanpa penomoran, dikaitkan dengan jawaban terakhir bila wajar.";
   let r="",q="";
-  try{const d=await sample.json(p,{cache:false});r=d.reaksi||"";q=d.pertanyaan||""}catch(e){}
-  if(!q)q="Ceritakan tentang dirimu dan alasan kamu melamar posisi ini.";
+  try{const d=await sample.json(p,{cache:false});r=d.reaksi||"";q=d.pertanyaan||""}catch(e){$("warn").textContent="⚠️ AI tidak merespons ("+e.message+"). Memakai pertanyaan dari bank."}
+  if(!q)q=S().q[idx]||"Ceritakan pengalaman Anda yang paling relevan dengan posisi ini.";
   curQ=q;
   $("st").textContent="AI sedang berbicara…";
   await speak((r?r+" ":"")+q);
@@ -214,7 +216,7 @@ async function finish(){
   const p=SYS+ctx()+`\nTranskrip simulasi interview:\n\n${transcript()}\n\nTahap: ${S().nama}. Kriteria penilaian tahap ini: ${S().kriteria}. Nilai juga kesesuaian dengan Catur Dharma Astra dan budaya kerja AHM (Safety First, 5R, SOP, Kaizen) bila relevan. Nilai pelamar secara jujur namun suportif. Balas HANYA JSON valid: {"skor_total":0-100,"aspek":[{"nama":"Struktur jawaban","skor":0,"catatan":""},{"nama":"Relevansi dengan posisi dan nilai AHM","skor":0,"catatan":""},{"nama":"Kejelasan komunikasi","skor":0,"catatan":""},{"nama":"Contoh konkret","skor":0,"catatan":""}],"kekuatan":["",""],"perbaikan":["",""],"per_jawaban":[{"pertanyaan":"","umpan_balik":"","contoh_lebih_baik":"kerangka jawaban lebih baik, 2-3 kalimat"}],"saran_akhir":""}`;
   $("st").textContent="Menganalisis jawabanmu…";
   try{const d=await sample.json(p,{cache:false});render(d)}
-  catch(e){showRes(()=>$("res").textContent="Analisis gagal. Coba mulai ulang simulasi.")}
+  catch(e){showRes(()=>{$("res").textContent="Analisis gagal ("+e.message+"). Coba mulai ulang simulasi."})}
 }
 function showRes(f){
   if(stream)stream.getTracks().forEach(t=>t.stop());
