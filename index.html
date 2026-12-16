@@ -89,7 +89,11 @@ const $=id=>document.getElementById(id);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const PROXY_URL="https://interview-ai.ramadhanii9702.workers.dev"; // <-- isi URL Cloudflare Worker kamu
 async function callAI(prompt){
-  const r=await fetch(PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,code:cfg.code})});
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);
+  let r;
+  try{r=await fetch(PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,code:cfg.code}),signal:ac.signal})}
+  catch(e){throw new Error(e.name==="AbortError"?"waktu habis (30 detik)":"tidak bisa terhubung ke Worker")}
+  finally{clearTimeout(tm)}
   if(!r.ok){let d="";try{const j=await r.json();d=j.detail||j.error||""}catch(e){}throw new Error(r.status+(d?" "+String(d).slice(0,200):""))}
   return (await r.json()).text||"";
 }
@@ -182,12 +186,12 @@ $("mic").onclick=()=>{
 
 /* alur interview */
 async function turn(){
-  clearInterval(tick);$("warn").textContent="";
+  clearInterval(tick);
   stopListen();$("ans").value="";$("ans").disabled=true;$("send").disabled=true;$("st").textContent="AI sedang menyiapkan pertanyaan…";
   $("prog").textContent=`${S().nama} · Pertanyaan ${idx+1} dari ${cfg.n}`;
   const p=SYS+ctx()+`\nTahap: ${S().nama} (fokus: ${S().fokus}). Ini pertanyaan ke-${idx+1} dari ${cfg.n}.\nKonteks perusahaan: ${COMPANY}\n`+(S().q[idx]?`Pertanyaan inti yang HARUS ditanyakan (pertahankan maknanya; boleh disesuaikan sedikit agar nyambung dengan jawaban sebelumnya, dan menyesuaikan posisi pelamar bila pertanyaan bersifat teknis): "${S().q[idx]}"\n`:"Semua pertanyaan inti sudah ditanyakan. Buat satu pertanyaan lanjutan yang menggali jawaban sebelumnya, sesuai fokus tahap.\n")+(hist.length?`Percakapan sejauh ini:\n${transcript()}\n\n`:"")+`Balas HANYA JSON: {"reaksi":"...","pertanyaan":"..."}. `+(hist.length?"'reaksi' = tanggapan lisan singkat (1 kalimat) atas jawaban terakhir, seperti manusia yang sedang ngobrol: bahasa lisan sehari-hari yang tetap sopan (boleh 'oke', 'hmm', 'menarik'), sebut satu detail spesifik dari jawaban, variasikan pembuka, jangan pakai kalimat baku seperti 'Terima kasih atas jawaban Anda' dan jangan berlebihan memuji. ":"'reaksi' = sapaan hangat dan santai (1 kalimat), bilang kamu yang akan mewawancarainya hari ini, seperti orang sungguhan, bukan skrip. ")+"'pertanyaan' = satu pertanyaan, maksimal 3 kalimat, tanpa penomoran, dikaitkan dengan jawaban terakhir bila wajar.";
   let r="",q="";
-  try{const d=await sample.json(p,{cache:false});r=d.reaksi||"";q=d.pertanyaan||""}catch(e){$("warn").textContent="⚠️ AI tidak merespons ("+e.message+"). Memakai pertanyaan dari bank."}
+  try{const d=await sample.json(p,{cache:false});r=d.reaksi||"";q=d.pertanyaan||"";$("warn").textContent=""}catch(e){$("warn").textContent="⚠️ AI tidak merespons ("+e.message+"). Memakai pertanyaan dari bank."}
   if(!q)q=S().q[idx]||"Ceritakan pengalaman Anda yang paling relevan dengan posisi ini.";
   curQ=q;
   $("st").textContent="AI sedang berbicara…";
@@ -247,6 +251,9 @@ $("go").onclick=async()=>{
     if(r.status===401){$("err").textContent="Kode akses salah.";$("go").disabled=false;return}
     if(!r.ok)throw new Error();
   }catch(e){$("err").textContent="Tidak bisa terhubung ke server AI. Coba lagi sebentar.";$("go").disabled=false;return}
+  cfg.code=code;$("err").textContent="Menguji koneksi AI…";
+  try{const t=await callAI("Balas hanya dengan satu kata: OK");if(!t)throw new Error("jawaban kosong")}
+  catch(e){$("err").textContent="AI gagal: "+e.message;$("go").disabled=false;return}
   $("go").disabled=false;$("err").textContent="";
   cfg={code,tahap:$("tahap").value,pos,co:$("co").value.trim()||"perusahaan",lv:$("lv").value,n:+$("n").value,tm:+$("tm").value};
   hist=[];idx=0;srOk=!!SR;
