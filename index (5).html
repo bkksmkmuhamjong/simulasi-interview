@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Simulasi Interview AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--tx:#1f2328;--mu:#6b7280;--ac:#c8102e;--bd:#e3e1da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16171a;--card:#202226;--tx:#ececec;--mu:#9aa0a8;--ac:#ff5a70;--bd:#34363b}}
+:root[data-theme="dark"]{--bg:#16171a;--card:#202226;--tx:#ececec;--mu:#9aa0a8;--ac:#ff5a70;--bd:#34363b}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:960px;margin:0 auto;padding:18px 14px 48px}
+h1{font-size:1.45rem;margin:.2em 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin:12px 0}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:90px;resize:vertical}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 18px;background:var(--ac);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.mu{color:var(--mu);font-size:.9rem}
+.stage{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.stage{grid-template-columns:1fr}}
+.pane{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#111;border:1px solid var(--bd)}
+#aip{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#7a0a1c,#c8102e 60%,#ff7a59)}
+#logo{width:96px;height:96px;border-radius:50%;background:#fff;color:#c8102e;display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:800;box-shadow:0 0 0 0 rgba(255,255,255,.6)}
+#logo.talk{animation:p 1.1s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(255,255,255,.65)}100%{box-shadow:0 0 0 34px rgba(255,255,255,0)}}
+#cap{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;background:rgba(0,0,0,.55);color:#fff;font-size:.92rem;max-height:55%;overflow:auto}
+#cam{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#nocam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#bbb;font-size:.9rem}
+.lbl{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);color:#fff;font-size:.75rem;padding:2px 8px;border-radius:20px}
+.bar{height:6px;background:var(--bd);border-radius:6px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width 1s linear}
+.timer{font-variant-numeric:tabular-nums;font-weight:700}
+.score{font-size:2.6rem;font-weight:800;color:var(--ac)}
+.aspek{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--bd);padding:8px 0}
+.hide{display:none}
+ul{padding-left:20px;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>🎙️ Simulasi Interview AI</h1>
+<p class="mu">AI membacakan pertanyaan dan menanggapi jawabanmu. Jawab dengan suara di depan kamera, seperti video interview sungguhan.</p>
+
+<section id="setup" class="card">
+  <label for="pos">Posisi yang dilamar</label>
+  <input id="pos" placeholder="mis. Management Trainee, Staff Produksi, Data Analyst">
+  <label for="co">Perusahaan</label>
+  <input id="co" value="PT Astra Honda Motor (AHM)">
+  <label for="lv">Latar belakang pelamar</label>
+  <select id="lv"><option>Fresh graduate</option><option>Berpengalaman 1–3 tahun</option><option>Lulusan SMK</option></select>
+  <label for="n">Jumlah pertanyaan</label>
+  <select id="n"><option>5</option><option selected>6</option><option>8</option></select>
+  <label for="tm">Batas waktu per jawaban</label>
+  <select id="tm"><option value="90">90 detik</option><option value="120" selected>2 menit</option><option value="180">3 menit</option></select>
+  <label for="code">Kode akses (dari guru)</label>
+  <input id="code" type="password" autocomplete="off">
+  <div class="row"><button id="go">Mulai simulasi (aktifkan kamera &amp; suara)</button></div>
+  <p class="mu" id="err"></p>
+</section>
+
+<section id="run" class="hide">
+  <div class="row" style="justify-content:space-between;margin:0 0 4px"><span class="mu" id="prog"></span><span class="timer" id="clk"></span></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="stage">
+    <div class="pane" id="aip"><span class="lbl">Pewawancara AI</span><div id="logo">✦</div><div id="cap"></div></div>
+    <div class="pane"><span class="lbl">Kamu</span><video id="cam" autoplay muted playsinline></video><div id="nocam" class="hide">Kamera tidak aktif. Kamu tetap bisa menjawab dengan suara atau mengetik.</div></div>
+  </div>
+  <div class="card">
+    <div class="mu" id="st"></div>
+    <textarea id="ans" placeholder="Jawabanmu akan muncul di sini saat kamu berbicara. Bisa juga diketik atau diedit." disabled></textarea>
+    <div class="row"><button id="send" disabled>Selesai menjawab</button><button class="sec" id="mic">🎤 Bicara</button><button class="sec" id="rep">🔁 Ulangi pertanyaan</button><button class="sec" id="mute">🔊 Suara AI: nyala</button></div>
+  </div>
+</section>
+
+<section id="res" class="card hide"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const PROXY_URL="https://interview-ai.ramadhanii9702.workers.dev"; // <-- isi URL Cloudflare Worker kamu
+async function callAI(prompt){
+  const r=await fetch(PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,code:cfg.code})});
+  if(!r.ok)throw new Error(String(r.status));
+  return (await r.json()).text||"";
+}
+const sample=Object.assign(async p=>({text:await callAI(p)}),{json:async p=>{
+  const t=await callAI(p),m=t.match(/\{[\s\S]*\}/);return JSON.parse(m[0]);
+}});
+const SYS="Kamu adalah pewawancara HR berpengalaman di perusahaan Indonesia. Gunakan bahasa Indonesia lisan yang sopan, hangat, dan natural. ";
+let dict=null,stream=null,cfg={},hist=[],idx=0,left=0,tick=null,busy=false,muted=false,curQ="",rec=null,listening=false,srOk=!!SR,base="",dictBound=false;
+
+
+const ctx=()=>`Posisi: ${cfg.pos}. Perusahaan: ${cfg.co}. Pelamar: ${cfg.lv}.`;
+const transcript=()=>hist.map((h,i)=>`P${i+1}: ${h.q}\nJawaban: ${h.a}`).join("\n\n");
+
+/* suara AI */
+function pickVoice(){
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().replace("_","-").startsWith("id"));
+  const rank=v=>(/natural|online/i.test(v.name)?4:0)+(/gadis|ardi|google/i.test(v.name)?2:0)+(v.localService?0:1);
+  return vs.sort((a,b)=>rank(b)-rank(a))[0];
+}
+function speak(t){
+  $("cap").textContent=t;
+  const clean=t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,"").replace(/\s+/g," ").trim();
+  return new Promise(res=>{
+    let to,done=false;const fin=()=>{if(done)return;done=true;clearTimeout(to);$("logo").classList.remove("talk");res()};
+    $("logo").classList.add("talk");
+    if(muted||!window.speechSynthesis){to=setTimeout(fin,Math.max(2500,t.length*60));return}
+    try{
+      speechSynthesis.cancel();
+      const parts=clean.match(/[^.!?…]+[.!?…]*/g)||[clean];
+      const v=pickVoice();
+      to=setTimeout(fin,Math.max(6000,clean.length*120)+4000);
+      parts.forEach((s,i)=>{
+        const u=new SpeechSynthesisUtterance(s.trim());u.lang="id-ID";if(v)u.voice=v;
+        u.rate=.92+Math.random()*.1;u.pitch=.95+Math.random()*.1;
+        if(i===parts.length-1){u.onend=fin;u.onerror=fin}
+        speechSynthesis.speak(u);
+      });
+    }catch(e){fin()}
+  });
+}
+
+/* suara pelamar */
+function stopListen(){
+  listening=false;
+  try{rec&&rec.stop()}catch(e){}
+  try{dict&&dict.stop()}catch(e){}
+  $("mic").textContent="🎤 Bicara";
+}
+function listenSR(){
+  if(!SR||!srOk)return false;
+  try{
+    rec=new SR();rec.lang="id-ID";rec.continuous=true;rec.interimResults=true;base=$("ans").value;
+    rec.onresult=e=>{let it="";for(let k=e.resultIndex;k<e.results.length;k++){const t=e.results[k][0].transcript;if(e.results[k].isFinal)base+=(base&&!/\s$/.test(base)?" ":"")+t.trim();else it+=t}$("ans").value=base+(it?" "+it:"")};
+    rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){srOk=false;listening=false;$("mic").textContent="🎤 Bicara"}};
+    rec.onend=()=>{if(listening&&srOk)try{rec.start()}catch(e){}};
+    rec.start();listening=true;$("mic").textContent="⏹ Berhenti bicara";$("st").textContent="🎤 Mendengarkan… silakan menjawab";return true;
+  }catch(e){return false}
+}
+$("mic").onclick=()=>{
+  if(listening){stopListen();return}
+  if(SR&&srOk&&listenSR())return;
+  if(dict){
+    if(!dictBound){dictBound=true;dict.onFinal(({text})=>{const a=$("ans");a.value+=(a.value&&!/\s$/.test(a.value)?" ":"")+text.trim()})}
+    dict.start().then?.(()=>{}).catch?.(()=>{});listening=true;$("mic").textContent="⏹ Berhenti bicara";
+  }else $("st").textContent="Mikrofon tidak tersedia di browser ini. Silakan ketik jawabanmu.";
+};
+
+/* alur interview */
+async function turn(){
+  stopListen();$("ans").value="";$("ans").disabled=true;$("send").disabled=true;$("st").textContent="AI sedang menyiapkan pertanyaan…";
+  $("prog").textContent=`Pertanyaan ${idx+1} dari ${cfg.n}`;
+  const plan=["perkenalan diri singkat","motivasi melamar ke perusahaan dan posisi ini","pengalaman nyata (perilaku/STAR) tentang kerja sama tim atau masalah","situasional terkait posisi","kekuatan dan kelemahan","rencana karier atau pertanyaan balik ke perusahaan"];
+  const p=SYS+ctx()+`\nIni pertanyaan ke-${idx+1} dari ${cfg.n}. Fokus: ${idx<plan.length?plan[idx]:"pertanyaan lanjutan yang relevan"}.\n`+(hist.length?`Percakapan sejauh ini:\n${transcript()}\n\n`:"")+`Balas HANYA JSON: {"reaksi":"...","pertanyaan":"..."}. `+(hist.length?"'reaksi' = tanggapan lisan singkat (1 kalimat) atas jawaban terakhir, seperti manusia yang sedang ngobrol: bahasa lisan sehari-hari yang tetap sopan (boleh 'oke', 'hmm', 'menarik'), sebut satu detail spesifik dari jawaban, variasikan pembuka, jangan pakai kalimat baku seperti 'Terima kasih atas jawaban Anda' dan jangan berlebihan memuji. ":"'reaksi' = sapaan hangat dan santai (1 kalimat), bilang kamu yang akan mewawancarainya hari ini, seperti orang sungguhan, bukan skrip. ")+"'pertanyaan' = satu pertanyaan, maksimal 2 kalimat, tanpa penomoran, dikaitkan dengan jawaban terakhir bila wajar.";
+  let r="",q="";
+  try{const d=await sample.json(p,{cache:false});r=d.reaksi||"";q=d.pertanyaan||""}catch(e){}
+  if(!q)q="Ceritakan tentang dirimu dan alasan kamu melamar posisi ini.";
+  curQ=q;
+  $("st").textContent="AI sedang berbicara…";
+  await speak((r?r+" ":"")+q);
+  $("ans").disabled=false;$("send").disabled=false;$("st").textContent="Giliranmu menjawab";
+  startTimer();
+  if(!listenSR())$("st").textContent="Giliranmu. Tekan 🎤 Bicara atau ketik jawabanmu.";
+}
+function startTimer(){
+  clearInterval(tick);left=cfg.tm;paint();
+  tick=setInterval(()=>{left--;paint();if(left<=0){clearInterval(tick);submit()}},1000);
+}
+function paint(){
+  $("clk").textContent=`⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
+  $("fill").style.width=((cfg.tm-left)/cfg.tm*100)+"%";
+}
+async function submit(){
+  if(busy)return;busy=true;clearInterval(tick);stopListen();
+  await new Promise(r=>setTimeout(r,300));
+  hist.push({q:curQ,a:$("ans").value.trim()||"(tidak menjawab)"});idx++;busy=false;
+  if(idx<cfg.n)turn();else finish();
+}
+async function finish(){
+  stopListen();$("send").disabled=true;
+  speak("Terima kasih, sesi interview selesai. Saya sedang menilai jawabanmu.");
+  const p=SYS+ctx()+`\nTranskrip simulasi interview:\n\n${transcript()}\n\nNilai pelamar secara jujur namun suportif. Balas HANYA JSON valid: {"skor_total":0-100,"aspek":[{"nama":"Struktur jawaban","skor":0,"catatan":""},{"nama":"Relevansi dengan posisi","skor":0,"catatan":""},{"nama":"Kejelasan komunikasi","skor":0,"catatan":""},{"nama":"Contoh konkret","skor":0,"catatan":""}],"kekuatan":["",""],"perbaikan":["",""],"per_jawaban":[{"pertanyaan":"","umpan_balik":"","contoh_lebih_baik":"kerangka jawaban lebih baik, 2-3 kalimat"}],"saran_akhir":""}`;
+  $("st").textContent="Menganalisis jawabanmu…";
+  try{const d=await sample.json(p,{cache:false});render(d)}
+  catch(e){showRes(()=>$("res").textContent="Analisis gagal. Coba mulai ulang simulasi.")}
+}
+function showRes(f){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  $("run").classList.add("hide");$("res").classList.remove("hide");f();
+}
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const list=a=>{const u=el("ul");(a||[]).forEach(x=>u.append(el("li",x)));return u};
+function render(d){showRes(()=>{
+  const r=$("res");r.textContent="";
+  r.append(el("div","Skor keseluruhan","mu"),el("div",(d.skor_total??"–")+"/100","score"));
+  (d.aspek||[]).forEach(a=>{const w=el("div",null,"aspek"),l=el("div");l.append(el("b",a.nama),el("div",a.catatan,"mu"));w.append(l,el("b",String(a.skor)));r.append(w)});
+  r.append(el("h3","Kekuatan"),list(d.kekuatan),el("h3","Yang perlu diperbaiki"),list(d.perbaikan),el("h3","Umpan balik per pertanyaan"));
+  (d.per_jawaban||[]).forEach((x,i)=>{const b=el("div",null,"aspek");b.style.display="block";b.append(el("b",`${i+1}. ${x.pertanyaan}`),el("div",x.umpan_balik),el("div","Contoh yang lebih kuat: "+x.contoh_lebih_baik,"mu"));r.append(b)});
+  r.append(el("h3","Saran akhir"),el("p",d.saran_akhir));
+  const row=el("div",null,"row"),b=el("button","Latihan lagi");b.onclick=()=>{r.classList.add("hide");$("setup").classList.remove("hide")};
+  row.append(b);r.append(row);
+})}
+
+$("go").onclick=async()=>{
+  const pos=$("pos").value.trim();
+  if(!pos){$("err").textContent="Isi posisi yang dilamar dulu.";return}
+  $("err").textContent="";
+  const code=$("code").value.trim();
+  if(!code){$("err").textContent="Isi kode akses dulu.";return}
+  $("go").disabled=true;$("err").textContent="Memeriksa kode…";
+  try{
+    const r=await fetch(PROXY_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ping:true,code})});
+    if(r.status===401){$("err").textContent="Kode akses salah.";$("go").disabled=false;return}
+    if(!r.ok)throw new Error();
+  }catch(e){$("err").textContent="Tidak bisa terhubung ke server AI. Coba lagi sebentar.";$("go").disabled=false;return}
+  $("go").disabled=false;$("err").textContent="";
+  cfg={code,pos,co:$("co").value.trim()||"perusahaan",lv:$("lv").value,n:+$("n").value,tm:+$("tm").value};
+  hist=[];idx=0;srOk=!!SR;
+  if(window.speechSynthesis){try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch(e){}}
+  $("setup").classList.add("hide");$("run").classList.remove("hide");
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});$("cam").srcObject=stream;$("nocam").classList.add("hide")}
+  catch(e){$("nocam").classList.remove("hide")}
+  turn();
+};
+$("send").onclick=submit;
+$("rep").onclick=()=>{if(curQ&&!busy){stopListen();speak(curQ).then(()=>{if(!$("ans").disabled)listenSR()})}};
+$("mute").onclick=()=>{muted=!muted;if(muted&&window.speechSynthesis)speechSynthesis.cancel();$("mute").textContent=muted?"🔇 Suara AI: mati":"🔊 Suara AI: nyala"};
+</script>
+</body>
+</html>
