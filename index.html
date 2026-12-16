@@ -54,6 +54,9 @@ ul{padding-left:20px;margin:6px 0}
   <input id="co" value="PT Astra Honda Motor (AHM)">
   <label for="lv">Latar belakang pelamar</label>
   <select id="lv"><option>Fresh graduate</option><option>Berpengalaman 1–3 tahun</option><option>Lulusan SMK</option></select>
+  <label for="tahap">Tahap wawancara</label>
+  <select id="tahap"><option value="hr">Tahap 1: Interview HR</option><option value="user">Tahap 2: Interview User / Manajer</option><option value="dir">Tahap 3: Interview Direksi (jalur Staff / Engineer / MT)</option></select>
+  <p class="mu">Pertanyaan disusun dari panduan wawancara AHM (dokumen referensi). Tidak ada jaminan sama persis dengan interview resmi. Untuk Operator Produksi, biasanya cukup tahap HR dan User.</p>
   <label for="n">Jumlah pertanyaan</label>
   <select id="n"><option>5</option><option selected>6</option><option>8</option></select>
   <label for="tm">Batas waktu per jawaban</label>
@@ -92,6 +95,29 @@ async function callAI(prompt){
 const sample=Object.assign(async p=>({text:await callAI(p)}),{json:async p=>{
   const t=await callAI(p),m=t.match(/\{[\s\S]*\}/);return JSON.parse(m[0]);
 }});
+const COMPANY="PT Astra Honda Motor (AHM) adalah perusahaan patungan PT Astra International Tbk dan Honda Motor Co., Ltd. (Jepang) yang memproduksi dan memasarkan sepeda motor Honda di Indonesia dan pasar ekspor. Catur Dharma Astra: (1) menjadi milik yang bermanfaat bagi bangsa dan negara, (2) memberikan pelayanan terbaik kepada pelanggan, (3) menghargai individu dan membina kerja sama (Super Team, bukan Super Man), (4) senantiasa berusaha mencapai yang terbaik. Budaya kerja manufaktur: Safety First (K3), 5R (Ringkas, Rapi, Resik, Rawat, Rajin), kepatuhan pada SOP, perbaikan berkelanjutan (Kaizen/QCC).";
+const STAGES={
+hr:{nama:"Interview HR",fokus:"kepribadian, motivasi, dan kecocokan budaya kerja",kriteria:"menyaring karakter dan kecocokan budaya; kata kunci: disiplin, jujur, siap shift, teamwork; cara menjawab yang baik: jujur, antusias, terstruktur",q:[
+"Ceritakan tentang diri Anda, latar belakang pendidikan, dan kegiatan Anda sehari-hari selama menunggu panggilan kerja.",
+"Apa yang Anda ketahui tentang PT AHM dan mengapa Anda ingin bergabung di sini dibandingkan perusahaan otomotif lain?",
+"Sebutkan masing-masing 3 hingga 5 kelebihan dan kekurangan Anda, serta bagaimana cara Anda mengatasi kekurangan tersebut.",
+"Apakah Anda lebih memilih bekerja di area pabrik (lapangan/lini produksi) atau di kantor? Jelaskan alasannya.",
+"Apakah Anda bersedia bekerja sistem shift, lembur, dan ditempatkan di seluruh plant AHM (Sunter, Pegangsaan, Cikarang, Karawang, atau Deltamas)? Berapa ekspektasi gaji Anda?",
+"Ceritakan pengalaman Anda saat bekerja dalam tim dan mengalami perbedaan pendapat dengan rekan."]},
+user:{nama:"Interview User/Manajer",fokus:"teknis, ketelitian, dan pemecahan masalah",kriteria:"menguji kesiapan kerja dan teknis lapangan; kata kunci: SOP, Safety First, teliti, target, Kaizen; cara menjawab yang baik: metode STAR (Situation, Task, Action, Result)",q:[
+"Ceritakan pengalaman magang (PKL), organisasi, atau kerja sebelumnya yang menuntut ketelitian tinggi dan target terukur.",
+"Jika lini produksi sedang mengejar target yang tertinggal, lalu rekan Anda menyarankan untuk melewati satu langkah pengecekan kualitas (SOP) agar lebih cepat, apa yang akan Anda lakukan?",
+"Pekerjaan di manufaktur sangat repetitif dan memiliki takt time (batas waktu proses) yang ketat. Bagaimana cara Anda menjaga fokus agar tidak melakukan kesalahan (human error)?",
+"Pernahkah Anda menemukan cara kerja yang kurang efisien saat magang atau bekerja, dan perbaikan kecil apa yang Anda lakukan?",
+"Alat ukur atau perkakas dasar apa saja yang pernah Anda gunakan? Seberapa paham Anda tentang pentingnya K3 (Keselamatan dan Kesehatan Kerja) di area produksi?"]},
+dir:{nama:"Interview Direksi",fokus:"visi, integritas, dan potensi jangka panjang",kriteria:"mengukur pola pikir strategis dan integritas; kata kunci: inovasi, efisiensi, dampak bisnis, loyalitas; cara menjawab yang baik: analitis, lugas, berorientasi solusi",q:[
+"Menurut pandangan Anda, apa tantangan terbesar industri otomotif roda dua dalam 3 hingga 5 tahun ke depan (misalnya transisi kendaraan listrik/EV), dan peran apa yang bisa Anda ambil?",
+"Jika Anda diterima, kontribusi nyata apa yang bisa Anda berikan untuk meningkatkan efisiensi atau kepuasan pelanggan AHM?",
+"Bagaimana sikap Anda jika melihat atasan atau rekan senior melakukan pelanggaran prosedur yang berisiko merugikan perusahaan?",
+"Bagaimana Anda melihat perkembangan karier dan diri Anda di perusahaan ini dalam 3 sampai 5 tahun ke depan?",
+"Apa arti kepemimpinan bagi Anda, dan bagaimana cara Anda memotivasi tim saat menghadapi target yang sulit?"]}
+};
+const S=()=>STAGES[cfg.tahap];
 const SYS="Kamu adalah pewawancara HR berpengalaman di perusahaan Indonesia. Gunakan bahasa Indonesia lisan yang sopan, hangat, dan natural. ";
 let dict=null,stream=null,cfg={},hist=[],idx=0,left=0,tick=null,busy=false,muted=false,curQ="",rec=null,listening=false,srOk=!!SR,base="",dictBound=false;
 
@@ -156,9 +182,8 @@ $("mic").onclick=()=>{
 /* alur interview */
 async function turn(){
   stopListen();$("ans").value="";$("ans").disabled=true;$("send").disabled=true;$("st").textContent="AI sedang menyiapkan pertanyaan…";
-  $("prog").textContent=`Pertanyaan ${idx+1} dari ${cfg.n}`;
-  const plan=["perkenalan diri singkat","motivasi melamar ke perusahaan dan posisi ini","pengalaman nyata (perilaku/STAR) tentang kerja sama tim atau masalah","situasional terkait posisi","kekuatan dan kelemahan","rencana karier atau pertanyaan balik ke perusahaan"];
-  const p=SYS+ctx()+`\nIni pertanyaan ke-${idx+1} dari ${cfg.n}. Fokus: ${idx<plan.length?plan[idx]:"pertanyaan lanjutan yang relevan"}.\n`+(hist.length?`Percakapan sejauh ini:\n${transcript()}\n\n`:"")+`Balas HANYA JSON: {"reaksi":"...","pertanyaan":"..."}. `+(hist.length?"'reaksi' = tanggapan lisan singkat (1 kalimat) atas jawaban terakhir, seperti manusia yang sedang ngobrol: bahasa lisan sehari-hari yang tetap sopan (boleh 'oke', 'hmm', 'menarik'), sebut satu detail spesifik dari jawaban, variasikan pembuka, jangan pakai kalimat baku seperti 'Terima kasih atas jawaban Anda' dan jangan berlebihan memuji. ":"'reaksi' = sapaan hangat dan santai (1 kalimat), bilang kamu yang akan mewawancarainya hari ini, seperti orang sungguhan, bukan skrip. ")+"'pertanyaan' = satu pertanyaan, maksimal 2 kalimat, tanpa penomoran, dikaitkan dengan jawaban terakhir bila wajar.";
+  $("prog").textContent=`${S().nama} · Pertanyaan ${idx+1} dari ${cfg.n}`;
+  const p=SYS+ctx()+`\nTahap: ${S().nama} (fokus: ${S().fokus}). Ini pertanyaan ke-${idx+1} dari ${cfg.n}.\nKonteks perusahaan: ${COMPANY}\n`+(S().q[idx]?`Pertanyaan inti yang HARUS ditanyakan (pertahankan maknanya; boleh disesuaikan sedikit agar nyambung dengan jawaban sebelumnya, dan menyesuaikan posisi pelamar bila pertanyaan bersifat teknis): "${S().q[idx]}"\n`:"Semua pertanyaan inti sudah ditanyakan. Buat satu pertanyaan lanjutan yang menggali jawaban sebelumnya, sesuai fokus tahap.\n")+(hist.length?`Percakapan sejauh ini:\n${transcript()}\n\n`:"")+`Balas HANYA JSON: {"reaksi":"...","pertanyaan":"..."}. `+(hist.length?"'reaksi' = tanggapan lisan singkat (1 kalimat) atas jawaban terakhir, seperti manusia yang sedang ngobrol: bahasa lisan sehari-hari yang tetap sopan (boleh 'oke', 'hmm', 'menarik'), sebut satu detail spesifik dari jawaban, variasikan pembuka, jangan pakai kalimat baku seperti 'Terima kasih atas jawaban Anda' dan jangan berlebihan memuji. ":"'reaksi' = sapaan hangat dan santai (1 kalimat), bilang kamu yang akan mewawancarainya hari ini, seperti orang sungguhan, bukan skrip. ")+"'pertanyaan' = satu pertanyaan, maksimal 3 kalimat, tanpa penomoran, dikaitkan dengan jawaban terakhir bila wajar.";
   let r="",q="";
   try{const d=await sample.json(p,{cache:false});r=d.reaksi||"";q=d.pertanyaan||""}catch(e){}
   if(!q)q="Ceritakan tentang dirimu dan alasan kamu melamar posisi ini.";
@@ -186,7 +211,7 @@ async function submit(){
 async function finish(){
   stopListen();$("send").disabled=true;
   speak("Terima kasih, sesi interview selesai. Saya sedang menilai jawabanmu.");
-  const p=SYS+ctx()+`\nTranskrip simulasi interview:\n\n${transcript()}\n\nNilai pelamar secara jujur namun suportif. Balas HANYA JSON valid: {"skor_total":0-100,"aspek":[{"nama":"Struktur jawaban","skor":0,"catatan":""},{"nama":"Relevansi dengan posisi","skor":0,"catatan":""},{"nama":"Kejelasan komunikasi","skor":0,"catatan":""},{"nama":"Contoh konkret","skor":0,"catatan":""}],"kekuatan":["",""],"perbaikan":["",""],"per_jawaban":[{"pertanyaan":"","umpan_balik":"","contoh_lebih_baik":"kerangka jawaban lebih baik, 2-3 kalimat"}],"saran_akhir":""}`;
+  const p=SYS+ctx()+`\nTranskrip simulasi interview:\n\n${transcript()}\n\nTahap: ${S().nama}. Kriteria penilaian tahap ini: ${S().kriteria}. Nilai juga kesesuaian dengan Catur Dharma Astra dan budaya kerja AHM (Safety First, 5R, SOP, Kaizen) bila relevan. Nilai pelamar secara jujur namun suportif. Balas HANYA JSON valid: {"skor_total":0-100,"aspek":[{"nama":"Struktur jawaban","skor":0,"catatan":""},{"nama":"Relevansi dengan posisi dan nilai AHM","skor":0,"catatan":""},{"nama":"Kejelasan komunikasi","skor":0,"catatan":""},{"nama":"Contoh konkret","skor":0,"catatan":""}],"kekuatan":["",""],"perbaikan":["",""],"per_jawaban":[{"pertanyaan":"","umpan_balik":"","contoh_lebih_baik":"kerangka jawaban lebih baik, 2-3 kalimat"}],"saran_akhir":""}`;
   $("st").textContent="Menganalisis jawabanmu…";
   try{const d=await sample.json(p,{cache:false});render(d)}
   catch(e){showRes(()=>$("res").textContent="Analisis gagal. Coba mulai ulang simulasi.")}
@@ -221,7 +246,7 @@ $("go").onclick=async()=>{
     if(!r.ok)throw new Error();
   }catch(e){$("err").textContent="Tidak bisa terhubung ke server AI. Coba lagi sebentar.";$("go").disabled=false;return}
   $("go").disabled=false;$("err").textContent="";
-  cfg={code,pos,co:$("co").value.trim()||"perusahaan",lv:$("lv").value,n:+$("n").value,tm:+$("tm").value};
+  cfg={code,tahap:$("tahap").value,pos,co:$("co").value.trim()||"perusahaan",lv:$("lv").value,n:+$("n").value,tm:+$("tm").value};
   hist=[];idx=0;srOk=!!SR;
   if(window.speechSynthesis){try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch(e){}}
   $("setup").classList.add("hide");$("run").classList.remove("hide");
@@ -230,6 +255,7 @@ $("go").onclick=async()=>{
   turn();
 };
 $("send").onclick=submit;
+$("tahap").onchange=()=>{$("n").value=String(STAGES[$("tahap").value].q.length)};
 $("rep").onclick=()=>{if(curQ&&!busy){stopListen();speak(curQ).then(()=>{if(!$("ans").disabled)listenSR()})}};
 $("mute").onclick=()=>{muted=!muted;if(muted&&window.speechSynthesis)speechSynthesis.cancel();$("mute").textContent=muted?"🔇 Suara AI: mati":"🔊 Suara AI: nyala"};
 </script>
