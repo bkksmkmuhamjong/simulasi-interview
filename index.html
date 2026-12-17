@@ -55,10 +55,14 @@ ul{padding-left:20px;margin:6px 0}
   <label for="lv">Latar belakang pelamar</label>
   <select id="lv"><option>Fresh graduate</option><option>Berpengalaman 1–3 tahun</option><option>Lulusan SMK</option></select>
   <label for="tahap">Tahap wawancara</label>
-  <select id="tahap"><option value="hr">Tahap 1: Interview HR</option><option value="user">Tahap 2: Interview User / Manajer</option><option value="dir">Tahap 3: Interview Direksi (jalur Staff / Engineer / MT)</option></select>
-  <p class="mu">Pertanyaan disusun dari panduan wawancara AHM (dokumen referensi). Tidak ada jaminan sama persis dengan interview resmi. Untuk Operator Produksi, biasanya cukup tahap HR dan User.</p>
+  <select id="tahap">
+    <option value="hr">Tahap 1: Interview HR</option>
+    <option value="user">Tahap 2: Interview User / Manajer</option>
+    <option value="dir">Tahap 3: Interview Direksi (jalur Staff / Engineer / MT)</option>
+  </select>
+  <p class="mu">Pertanyaan disusun dari panduan wawancara AHM dan bank pertanyaan PKL/integritas (dokumen referensi). Tidak ada jaminan sama persis dengan interview resmi. Untuk Operator Produksi, biasanya cukup tahap HR dan User. Tahap 1 (HR) memuat pertanyaan profil, motivasi, PKL, K3, dan integritas/keuangan yang dipilih acak tiap latihan.</p>
   <label for="n">Jumlah pertanyaan</label>
-  <select id="n"><option>5</option><option selected>6</option><option>8</option></select>
+  <select id="n"><option>5</option><option selected>6</option><option>8</option><option>10</option><option>12</option></select>
   <label for="tm">Batas waktu per jawaban</label>
   <select id="tm"><option value="90">90 detik</option><option value="120" selected>2 menit</option><option value="180">3 menit</option></select>
   <label for="code">Kode akses (dari guru)</label>
@@ -87,7 +91,7 @@ ul{padding-left:20px;margin:6px 0}
 <script>
 const $=id=>document.getElementById(id);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const PROXY_URL="https://interview-ai.ramadhanii9702.workers.dev"; // <-- isi URL Cloudflare Worker kamu
+const PROXY_URL="https://interview-ai.ramadhanii9702.workers.dev";
 async function callAI(prompt){
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);
   let r;
@@ -120,13 +124,70 @@ dir:{nama:"Interview Direksi",fokus:"visi, integritas, dan potensi jangka panjan
 "Jika Anda diterima, kontribusi nyata apa yang bisa Anda berikan untuk meningkatkan efisiensi atau kepuasan pelanggan AHM?",
 "Bagaimana sikap Anda jika melihat atasan atau rekan senior melakukan pelanggaran prosedur yang berisiko merugikan perusahaan?",
 "Bagaimana Anda melihat perkembangan karier dan diri Anda di perusahaan ini dalam 3 sampai 5 tahun ke depan?",
-"Apa arti kepemimpinan bagi Anda, dan bagaimana cara Anda memotivasi tim saat menghadapi target yang sulit?"]}
+"Apa arti kepemimpinan bagi Anda, dan bagaimana cara Anda memotivasi tim saat menghadapi target yang sulit?"]},
+pkl:{nama:"Sesi PKL dan Teknis",acak:true,fokus:"pengalaman PKL, pemahaman teknis, K3/SOP/5R, alat ukur, dan penyelesaian masalah",
+gaya:"Pewawancara bertanya berlapis: dari gambaran umum, ke langkah rinci, lalu masalah dan cara menyelesaikannya. Jika jawaban pelamar masih umum atau terdengar hafalan, buat 'pertanyaan' berupa pendalaman singkat (misalnya 'kenapa begitu?' atau 'lalu kalau gagal bagaimana?') yang tetap nyambung dengan pertanyaan inti. Jangan menuntut angka teknis (torsi, batas keausan) yang berbeda tiap tipe. Bila pelamar lupa detail, terima dengan wajar.",
+kriteria:"menilai keaslian pengalaman PKL (bukan hafalan), urutan kerja yang runtut (tempat, tugas, langkah, alat, masalah, hasil, pelajaran), pemahaman alat dan spesifikasi, kesadaran K3/SOP/5R, kejujuran saat tidak tahu, dan penggunaan pola STAR. Jawaban yang jujur mengakui keterbatasan lebih baik daripada menebak angka atau mengarang pengalaman",
+q:[
+"Ceritakan PKL Anda: di mana, berapa lama, di bagian apa, siapa pembimbing Anda, dan apa tugas utama Anda setiap hari?",
+"Pekerjaan apa yang paling sering Anda kerjakan selama PKL, dan mana yang paling Anda kuasai?",
+"Apa yang paling Anda pelajari di PKL yang tidak Anda dapat di sekolah?",
+"Pekerjaan apa yang paling sulit selama PKL, dan kenapa?",
+"Jelaskan satu pekerjaan teknis yang pernah Anda kerjakan dari awal sampai akhir, misalnya servis CVT dari bongkar sampai pasang.",
+"Alat apa yang Anda pakai di tiap langkah pekerjaan itu? Adakah alat khusus yang dibutuhkan?",
+"Komponen apa saja yang Anda periksa, dan bagaimana Anda menilai masih layak dipakai atau harus diganti?",
+"Kenapa pengencangan baut harus sesuai spesifikasi, dan alat apa yang Anda pakai?",
+"Apa saja gejala masalah pada sistem yang Anda tangani (misalnya CVT tersendat, getar, atau berbunyi), apa penyebabnya, dan bagaimana penanganannya?",
+"Setelah komponen dipasang kembali, ternyata motor tidak jalan atau bunyinya aneh. Apa yang Anda cek lebih dulu?",
+"Pernahkah Anda salah pasang atau ada komponen yang tersisa? Apa yang Anda lakukan?",
+"Ceritakan satu masalah yang Anda hadapi saat PKL dan bagaimana Anda menyelesaikannya.",
+"Apa yang Anda lakukan kalau baut macet, patah, atau ulirnya dol?",
+"Apa yang Anda lakukan kalau hasil kerja Anda dikomplain atau motor dikembalikan pelanggan?",
+"Kalau Anda belum tahu cara mengerjakan sesuatu, apa yang Anda lakukan?",
+"Kalau pembimbing menyuruh cara yang berbeda dari yang Anda pelajari di sekolah, bagaimana sikap Anda?",
+"Pernahkah Anda membuat kesalahan saat PKL? Apa pelajarannya?",
+"APD apa yang Anda pakai saat PKL, dan kenapa?",
+"Apa bahaya terbesar di tempat PKL Anda, dan bagaimana mencegahnya?",
+"Pernahkah Anda hampir celaka atau melihat kecelakaan kerja? Apa yang terjadi dan apa tindakan Anda?",
+"Apa yang Anda lakukan kalau melihat rekan melanggar SOP?",
+"Apakah tempat PKL Anda menerapkan 5R? Berikan contohnya.",
+"Pernahkah Anda dikejar target waktu? Bagaimana Anda menjaga kualitas tetap aman?",
+"Alat ukur apa yang pernah Anda pakai, misalnya jangka sorong, mikrometer, feeler gauge, dial gauge, multimeter, atau torque wrench?",
+"Coba jelaskan secara lisan cara membaca jangka sorong atau memakai multimeter.",
+"Kenapa spesifikasi dan toleransi penting dalam pekerjaan teknis?"]},
+integ:{nama:"Sesi Integritas dan Keuangan",acak:true,fokus:"kejujuran, kedisiplinan, dan ketahanan menghadapi tekanan, terkait judi online, pinjol, paylater, dan pengelolaan uang",
+gaya:"Topik ini sensitif. Bersikaplah tenang, netral, dan tidak menghakimi, seolah wawancara sungguhan. Yang dinilai adalah kejujuran dan sikap, bukan jawaban 'sempurna'. Jangan menuduh dan jangan memberi ceramah. Bila pelamar mengaku pernah mencoba, tanggapi dengan datar lalu gali apa yang ia pelajari dan bagaimana ia bersikap sekarang. Jangan menyudutkan.",
+kriteria:"menilai kejujuran, sikap tidak defensif, kematangan mengelola uang, dan kemampuan belajar dari kesalahan. Rumus jawaban yang baik: jujur, singkat, sikap, pelajaran. Jawaban berbohong atau terlalu membela diri bernilai rendah; pengakuan jujur yang disampaikan tenang dan disertai pelajaran bernilai baik. Bila ada tanda pelamar sulit berhenti dari judi atau terjerat utang, sarankan mencari bantuan, misalnya konselor sekolah",
+q:[
+"Apa yang Anda ketahui tentang judi online (judol), dan menurut Anda kenapa itu berbahaya?",
+"Apakah Anda pernah memainkannya, atau punya teman yang bermain judol?",
+"Kalau teman atau rekan kerja mengajak Anda bermain judol, apa yang Anda lakukan?",
+"Apa yang Anda ketahui tentang pinjaman online (pinjol), dan apa bedanya pinjol resmi dengan yang ilegal?",
+"Pernahkah Anda memakai pinjol? Untuk apa, dan bagaimana pelunasannya?",
+"Apa risiko pinjol, terutama yang ilegal?",
+"Kalau teman menawarkan pinjol atau sedang butuh pinjaman, apa yang Anda sarankan?",
+"Anda tahu Shopee PayLater atau layanan paylater lain? Apa bedanya dengan pinjol?",
+"Pernahkah Anda memakai paylater? Untuk membeli apa?",
+"Apakah Anda selalu melunasi tepat waktu? Pernahkah telat atau kena denda?",
+"Bagaimana cara Anda mencegah belanja impulsif?",
+"Bagaimana Anda mengatur uang saku atau gaji?",
+"Bagaimana Anda membedakan kebutuhan dan keinginan?",
+"Kalau Anda butuh uang mendesak, apa yang Anda lakukan?",
+"Apakah Anda punya tabungan atau rencana keuangan sederhana?"]}
 };
+/* Tahap 1 (HR) = pertanyaan HR + bank PKL + bank integritas/keuangan, dipilih acak (pembuka PKL selalu pertama) */
+STAGES.hr.acak=true;
+STAGES.hr.q=[STAGES.pkl.q[0],...STAGES.hr.q,...STAGES.pkl.q.slice(1),...STAGES.integ.q];
+STAGES.hr.fokus="kepribadian, motivasi, kecocokan budaya kerja, pengalaman PKL dan teknis dasar, K3/SOP/5R, serta integritas dan pengelolaan keuangan";
+STAGES.hr.kriteria+="; untuk pertanyaan PKL: nilai keaslian pengalaman (bukan hafalan), urutan kerja runtut (tempat, tugas, langkah, alat, masalah, hasil, pelajaran), pemahaman alat, kesadaran K3/SOP/5R, kejujuran saat lupa detail, pola STAR; untuk pertanyaan integritas dan keuangan: nilai kejujuran, sikap tidak defensif, kematangan mengelola uang, dan kemampuan belajar dari kesalahan (rumus: jujur, singkat, sikap, pelajaran). Jawaban berbohong atau terlalu membela diri bernilai rendah. Bila ada tanda pelamar sulit berhenti dari judi atau terjerat utang, sarankan mencari bantuan, misalnya konselor sekolah";
+STAGES.hr.gaya="Pertanyaan pertama adalah tentang PKL. Setelah pelamar menyebut tempat, bidang, dan tugas PKL-nya, tanggapi dengan menyebut detail itu dan pakai sebagai dasar pendalaman serta pertanyaan teknis berikutnya (gali pekerjaan yang ia sebut, bukan pekerjaan yang tidak ia lakukan). Untuk pertanyaan PKL/teknis: bertanya berlapis (gambaran, langkah rinci, masalah). Bila jawaban masih umum atau terdengar hafalan, buat 'pertanyaan' berupa pendalaman singkat (mis. 'kenapa begitu?' atau 'lalu kalau gagal bagaimana?') yang tetap nyambung; jangan menuntut angka teknis seperti torsi atau batas keausan, dan terima dengan wajar bila pelamar lupa detail. Untuk pertanyaan judol/pinjol/paylater/keuangan: topik sensitif, bersikap tenang, netral, tidak menghakimi, tidak menuduh dan tidak menceramahi; bila pelamar mengaku pernah mencoba, tanggapi datar lalu gali pelajaran dan sikapnya sekarang.";
+delete STAGES.pkl;delete STAGES.integ;
 const S=()=>STAGES[cfg.tahap];
 const SYS="Kamu adalah pewawancara HR berpengalaman di perusahaan Indonesia. Gunakan bahasa Indonesia lisan yang sopan, hangat, dan natural. ";
 let dict=null,stream=null,cfg={},hist=[],idx=0,left=0,tick=null,busy=false,muted=false,curQ="",rec=null,listening=false,srOk=!!SR,base="",dictBound=false;
 
-
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const buildQs=()=>{const q=S().q;return S().acak?[q[0],...shuf(q.slice(1))].slice(0,cfg.n):q.slice()};
 const ctx=()=>`Posisi: ${cfg.pos}. Perusahaan: ${cfg.co}. Pelamar: ${cfg.lv}.`;
 const transcript=()=>hist.map((h,i)=>`P${i+1}: ${h.q}\nJawaban: ${h.a}`).join("\n\n");
 
@@ -189,10 +250,11 @@ async function turn(){
   clearInterval(tick);
   stopListen();$("ans").value="";$("ans").disabled=true;$("send").disabled=true;$("st").textContent="AI sedang menyiapkan pertanyaan…";
   $("prog").textContent=`${S().nama} · Pertanyaan ${idx+1} dari ${cfg.n}`;
-  const p=SYS+ctx()+`\nTahap: ${S().nama} (fokus: ${S().fokus}). Ini pertanyaan ke-${idx+1} dari ${cfg.n}.\nKonteks perusahaan: ${COMPANY}\n`+(S().q[idx]?`Pertanyaan inti yang HARUS ditanyakan (pertahankan maknanya; boleh disesuaikan sedikit agar nyambung dengan jawaban sebelumnya, dan menyesuaikan posisi pelamar bila pertanyaan bersifat teknis): "${S().q[idx]}"\n`:"Semua pertanyaan inti sudah ditanyakan. Buat satu pertanyaan lanjutan yang menggali jawaban sebelumnya, sesuai fokus tahap.\n")+(hist.length?`Percakapan sejauh ini:\n${transcript()}\n\n`:"")+`Balas HANYA JSON: {"reaksi":"...","pertanyaan":"..."}. `+(hist.length?"'reaksi' = tanggapan lisan singkat (1 kalimat) atas jawaban terakhir, seperti manusia yang sedang ngobrol: bahasa lisan sehari-hari yang tetap sopan (boleh 'oke', 'hmm', 'menarik'), sebut satu detail spesifik dari jawaban, variasikan pembuka, jangan pakai kalimat baku seperti 'Terima kasih atas jawaban Anda' dan jangan berlebihan memuji. ":"'reaksi' = sapaan hangat dan santai (1 kalimat), bilang kamu yang akan mewawancarainya hari ini, seperti orang sungguhan, bukan skrip. ")+"'pertanyaan' = satu pertanyaan, maksimal 3 kalimat, tanpa penomoran, dikaitkan dengan jawaban terakhir bila wajar.";
+  const core=cfg.qs[idx];
+  const p=SYS+ctx()+`\nTahap: ${S().nama} (fokus: ${S().fokus}). Ini pertanyaan ke-${idx+1} dari ${cfg.n}.\nKonteks perusahaan: ${COMPANY}\n`+(S().gaya?`Gaya tahap ini: ${S().gaya}\n`:"")+(core?`Pertanyaan inti yang HARUS ditanyakan (pertahankan maknanya; boleh disesuaikan sedikit agar nyambung dengan jawaban sebelumnya, dan menyesuaikan dengan tempat dan bidang PKL yang sudah disebut pelamar di jawaban sebelumnya bila pertanyaan bersifat teknis, misalnya bila bukan CVT, ganti dengan pekerjaan setara di bidangnya): "${core}"\n`:"Semua pertanyaan inti sudah ditanyakan. Buat satu pertanyaan lanjutan yang menggali jawaban sebelumnya, sesuai fokus tahap.\n")+(hist.length?`Percakapan sejauh ini:\n${transcript()}\n\n`:"")+`Balas HANYA JSON: {"reaksi":"...","pertanyaan":"..."}. `+(hist.length?"'reaksi' = tanggapan lisan singkat (1 kalimat) atas jawaban terakhir, seperti manusia yang sedang ngobrol: bahasa lisan sehari-hari yang tetap sopan (boleh 'oke', 'hmm', 'menarik'), sebut satu detail spesifik dari jawaban, variasikan pembuka, jangan pakai kalimat baku seperti 'Terima kasih atas jawaban Anda' dan jangan berlebihan memuji. ":"'reaksi' = sapaan hangat dan santai (1 kalimat), bilang kamu yang akan mewawancarainya hari ini, seperti orang sungguhan, bukan skrip. ")+"'pertanyaan' = satu pertanyaan, maksimal 3 kalimat, tanpa penomoran, dikaitkan dengan jawaban terakhir bila wajar.";
   let r="",q="";
   try{const d=await sample.json(p,{cache:false});r=d.reaksi||"";q=d.pertanyaan||"";$("warn").textContent=""}catch(e){$("warn").textContent="⚠️ AI tidak merespons ("+e.message+"). Memakai pertanyaan dari bank."}
-  if(!q)q=S().q[idx]||"Ceritakan pengalaman Anda yang paling relevan dengan posisi ini.";
+  if(!q)q=core||"Ceritakan pengalaman Anda yang paling relevan dengan posisi ini.";
   curQ=q;
   $("st").textContent="AI sedang berbicara…";
   await speak((r?r+" ":"")+q);
@@ -217,7 +279,7 @@ async function submit(){
 async function finish(){
   stopListen();$("send").disabled=true;
   speak("Terima kasih, sesi interview selesai. Saya sedang menilai jawabanmu.");
-  const p=SYS+ctx()+`\nTranskrip simulasi interview:\n\n${transcript()}\n\nTahap: ${S().nama}. Kriteria penilaian tahap ini: ${S().kriteria}. Nilai juga kesesuaian dengan Catur Dharma Astra dan budaya kerja AHM (Safety First, 5R, SOP, Kaizen) bila relevan. Nilai pelamar secara jujur namun suportif. Balas HANYA JSON valid: {"skor_total":0-100,"aspek":[{"nama":"Struktur jawaban","skor":0,"catatan":""},{"nama":"Relevansi dengan posisi dan nilai AHM","skor":0,"catatan":""},{"nama":"Kejelasan komunikasi","skor":0,"catatan":""},{"nama":"Contoh konkret","skor":0,"catatan":""}],"kekuatan":["",""],"perbaikan":["",""],"per_jawaban":[{"pertanyaan":"","umpan_balik":"","contoh_lebih_baik":"kerangka jawaban lebih baik, 2-3 kalimat"}],"saran_akhir":""}`;
+  const p=SYS+ctx()+`\nTranskrip simulasi interview:\n\n${transcript()}\n\nTahap: ${S().nama}. Kriteria penilaian tahap ini: ${S().kriteria}. `+(S().gaya?`Catatan tahap: ${S().gaya} `:"")+`Nilai juga kesesuaian dengan Catur Dharma Astra dan budaya kerja AHM (Safety First, 5R, SOP, Kaizen) bila relevan. Nilai pelamar secara jujur namun suportif. Balas HANYA JSON valid: {"skor_total":0-100,"aspek":[{"nama":"Struktur jawaban","skor":0,"catatan":""},{"nama":"Relevansi dengan posisi dan nilai AHM","skor":0,"catatan":""},{"nama":"Kejelasan komunikasi","skor":0,"catatan":""},{"nama":"Contoh konkret","skor":0,"catatan":""}],"kekuatan":["",""],"perbaikan":["",""],"per_jawaban":[{"pertanyaan":"","umpan_balik":"","contoh_lebih_baik":"kerangka jawaban lebih baik, 2-3 kalimat"}],"saran_akhir":""}`;
   $("st").textContent="Menganalisis jawabanmu…";
   try{const d=await sample.json(p,{cache:false});render(d)}
   catch(e){showRes(()=>{$("res").textContent="Analisis gagal ("+e.message+"). Coba mulai ulang simulasi."})}
@@ -256,6 +318,7 @@ $("go").onclick=async()=>{
   catch(e){$("err").textContent="AI gagal: "+e.message;$("go").disabled=false;return}
   $("go").disabled=false;$("err").textContent="";
   cfg={code,tahap:$("tahap").value,pos,co:$("co").value.trim()||"perusahaan",lv:$("lv").value,n:+$("n").value,tm:+$("tm").value};
+  cfg.qs=buildQs();
   hist=[];idx=0;srOk=!!SR;
   if(window.speechSynthesis){try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch(e){}}
   $("setup").classList.add("hide");$("run").classList.remove("hide");
@@ -264,7 +327,7 @@ $("go").onclick=async()=>{
   turn();
 };
 $("send").onclick=submit;
-$("tahap").onchange=()=>{$("n").value=String(STAGES[$("tahap").value].q.length)};
+$("tahap").onchange=()=>{const s=STAGES[$("tahap").value];$("n").value=String(s.acak?8:s.q.length)};
 $("rep").onclick=()=>{if(curQ&&!busy){stopListen();speak(curQ).then(()=>{if(!$("ans").disabled)listenSR()})}};
 $("mute").onclick=()=>{muted=!muted;if(muted&&window.speechSynthesis)speechSynthesis.cancel();$("mute").textContent=muted?"🔇 Suara AI: mati":"🔊 Suara AI: nyala"};
 </script>
